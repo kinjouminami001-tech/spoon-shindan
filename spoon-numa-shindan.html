@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spoon沼度診断🎙️</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #0d0d1a;
+    --surface: #161628;
+    --card: #1e1e38;
+    --accent: #7c6aff;
+    --accent2: #ff6ab0;
+    --glow: #a78bfa;
+    --text: #e8e6ff;
+    --muted: #7a78a0;
+    --yes: #6ee7b7;
+    --no: #f87171;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(124,106,255,0.12) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(255,106,176,0.10) 0%, transparent 50%);
+  }
+
+  .container {
+    max-width: 600px;
+    width: 100%;
+  }
+
+  /* ===== TITLE SCREEN ===== */
+  #screen-title {
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .logo-area {
+    margin-bottom: 32px;
+  }
+
+  .mic-icon {
+    font-size: 64px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(124,106,255,0.8));
+  }
+
+  .title-main {
+    font-size: clamp(28px, 8vw, 48px);
+    font-weight: 900;
+    line-height: 1.2;
+    background: linear-gradient(135deg, #a78bfa, #ff6ab0, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+
+  .title-sub {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 32px;
+  }
+
+  .description {
+    background: var(--card);
+    border: 1px solid rgba(124,106,255,0.25);
+    border-radius: 16px;
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--muted);
+    margin-bottom: 32px;
+    text-align: left;
+  }
+
+  .description strong {
+    color: var(--glow);
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 50px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    padding: 16px 48px;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    box-shadow: 0 0 30px rgba(124,106,255,0.5);
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .btn-start:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 0 45px rgba(124,106,255,0.7);
+  }
+
+  /* ===== QUESTION SCREEN ===== */
+  #screen-question {
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .progress-area {
+    margin-bottom: 28px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px rgba(124,106,255,0.6);
+  }
+
+  .question-card {
+    background: var(--card);
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: 20px;
+    padding: 32px 28px;
+    margin-bottom: 24px;
+  }
+
+  .question-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .question-emoji {
+    font-size: 36px;
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-size: clamp(16px, 4vw, 20px);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .btn-answer {
+    border: none;
+    border-radius: 14px;
+    padding: 16px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: transform 0.15s, opacity 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-answer:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+  }
+
+  .btn-yes {
+    background: linear-gradient(135deg, #4ade80, #22d3ee);
+    color: #0d1a14;
+  }
+
+  .btn-no {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  /* ===== RESULT SCREEN ===== */
+  #screen-result {
+    display: none;
+    text-align: center;
+    animation: fadeIn 0.6s ease;
+  }
+
+  .result-badge {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    margin: 0 auto 24px;
+    box-shadow: 0 0 40px rgba(124,106,255,0.6), 0 0 80px rgba(124,106,255,0.3);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .result-title {
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .result-rank {
+    font-size: clamp(22px, 6vw, 32px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #a78bfa, #ff6ab0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+
+  .result-level {
+    font-size: 14px;
+    color: var(--glow);
+    margin-bottom: 24px;
+    font-weight: 700;
+  }
+
+  .result-meter {
+    background: var(--surface);
+    border-radius: 50px;
+    height: 24px;
+    margin: 0 auto 8px;
+    max-width: 400px;
+    overflow: hidden;
+    border: 1px solid rgba(124,106,255,0.2);
+    position: relative;
+  }
+
+  .result-meter-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #f59e0b);
+    border-radius: 50px;
+    transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 12px rgba(124,106,255,0.5);
+  }
+
+  .result-percent {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .result-percent-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .result-desc {
+    background: var(--card);
+    border: 1px solid rgba(124,106,255,0.2);
+    border-radius: 16px;
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.9;
+    color: #c4c2e0;
+    text-align: left;
+    margin-bottom: 28px;
+  }
+
+  .result-desc .highlight {
+    color: var(--glow);
+    font-weight: 700;
+  }
+
+  .share-area {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .btn-share {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 50px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 28px;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: transform 0.15s;
+  }
+
+  .btn-share:hover { transform: translateY(-2px); }
+
+  .btn-retry {
+    background: transparent;
+    border: 1px solid rgba(124,106,255,0.4);
+    border-radius: 50px;
+    color: var(--glow);
+    font-size: 14px;
+    padding: 10px 24px;
+    cursor: pointer;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: background 0.2s;
+  }
+
+  .btn-retry:hover { background: rgba(124,106,255,0.1); }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(124,106,255,0.6), 0 0 80px rgba(124,106,255,0.3); }
+    50% { box-shadow: 0 0 60px rgba(255,106,176,0.7), 0 0 100px rgba(255,106,176,0.4); }
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== タイトル画面 ===== -->
+  <div id="screen-title">
+    <div class="logo-area">
+      <span class="mic-icon">🎙️</span>
+    </div>
+    <h1 class="title-main">Spoon沼度診断</h1>
+    <p class="title-sub">あなたはどこまで沼ってる？</p>
+    <div class="description">
+      全部で <strong>10問</strong>。「ある・ない」で答えるだけ！<br>
+      あなたのSpoon沼レベルと<strong>称号</strong>が判明します🌊<br>
+      正直に答えてね…隠しても沼はお見通しだよ😈
+    </div>
+    <button class="btn-start" onclick="startQuiz()">診断スタート 🎵</button>
+  </div>
+
+  <!-- ===== 質問画面 ===== -->
+  <div id="screen-question">
+    <div class="progress-area">
+      <div class="progress-label">
+        <span id="q-label">Q1 / 10</span>
+        <span id="q-percent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="question-card">
+      <div class="question-num" id="q-num">QUESTION 01</div>
+      <span class="question-emoji" id="q-emoji">🎵</span>
+      <p class="question-text" id="q-text">質問テキスト</p>
+    </div>
+    <div class="btn-group">
+      <button class="btn-answer btn-yes" onclick="answer(true)">✅ ある！</button>
+      <button class="btn-answer btn-no"  onclick="answer(false)">❌ ない</button>
+    </div>
+  </div>
+
+  <!-- ===== 結果画面 ===== -->
+  <div id="screen-result">
+    <div class="result-badge" id="result-badge">🎙️</div>
+    <p class="result-title">あなたの称号</p>
+    <p class="result-rank" id="result-rank">称号</p>
+    <p class="result-level" id="result-level">Lv.0 ── 沼度0%</p>
+    <div class="result-meter"><div class="result-meter-fill" id="result-fill" style="width:0%"></div></div>
+    <p class="result-percent" id="result-percent">0%</p>
+    <p class="result-percent-label">沼度</p>
+    <div class="result-desc" id="result-desc"></div>
+    <div class="share-area">
+      <button class="btn-share" onclick="copyResult()">📋 結果をコピー</button>
+    </div>
+    <button class="btn-retry" onclick="retry()">🔄 もう一度やる</button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  { emoji: "🌙", text: "深夜の配信を聴きながら寝落ちしたことがある" },
+  { emoji: "💜", text: "推しの声で目が覚めたことがある（通知や録音など）" },
+  { emoji: "❤️‍🔥", text: "ハートのカンストを狙って全力で送ったことがある" },
+  { emoji: "📱", text: "配信中に他のことが手につかなくなったことがある" },
+  { emoji: "🎤", text: "推しの配信のためにスケジュールを調整したことがある" },
+  { emoji: "💸", text: "スプーンにお金を使ったことがある（スプーン購入など）" },
+  { emoji: "😭", text: "推しが配信してなくてなんとなく寂しくなったことがある" },
+  { emoji: "📣", text: "Spoonのことを友達や家族に熱く語ったことがある" },
+  { emoji: "🌅", text: "朝起きてまずSpoonを確認したことがある" },
+  { emoji: "🥇", text: "「自分って沼ってるな〜」と自覚しながらも止まらない" },
+];
+
+const results = [
+  {
+    min: 0, max: 1,
+    emoji: "🐥", rank: "Spoon見習い",
+    level: "Lv.1 ── まだ岸の上",
+    desc: "まだ沼には入ってないね！でも…この診断を受けてる時点でちょっと気になってるんじゃない？🐥 沼の入り口はすぐそこだよ。最初の一歩はどこかな〜？",
+  },
+  {
+    min: 2, max: 3,
+    emoji: "🌊", rank: "沼の入り口に立つ者",
+    level: "Lv.2 ── 足首まで浸かってる",
+    desc: "じわじわ来てる感じ〜！まだ抜け出せると思ってる…けどそれが一番あぶないやつだよ🌊 Spoonの沼は底なしって知ってた？",
+  },
+  {
+    min: 4, max: 5,
+    emoji: "💜", rank: "沼の住人",
+    level: "Lv.3 ── 腰まで浸かってる",
+    desc: "もう立派な沼の住人！日常のあちこちにSpoonが絡んでるんじゃない？😏 推しの声が頭の中でリフレインしてない…？沼は居心地いいよね。",
+  },
+  {
+    min: 6, max: 7,
+    emoji: "🎙️", rank: "沼の常連さん",
+    level: "Lv.4 ── 肩まで浸かってる",
+    desc: "もうSpoonなしの生活ちょっと想像できなくなってきてない？💜 スケジュールも気持ちもかなり持っていかれてる。でも楽しいからいっか！っていう境地に達してそう。",
+  },
+  {
+    min: 8, max: 9,
+    emoji: "🌌", rank: "伝説のリスナー",
+    level: "Lv.5 ── 完全に沈没中",
+    desc: "沼に入ったというより…もう<span class='highlight'>あなたが沼</span>じゃない？🌌 Spoonへの愛が深すぎる。推しへの愛情と情熱は本物。そのまま全力で沼っていきましょう！",
+  },
+  {
+    min: 10, max: 10,
+    emoji: "👑", rank: "沼そのもの",
+    level: "Lv.MAX ── もはや沼の神",
+    desc: "全問「ある」…？！あなたはもう<span class='highlight'>沼の神</span>だよ👑✨ Spoonはあなたの生活の一部どころか、生きるための酸素レベルになってそう。推しにこの診断結果、見せてあげて🎙️",
+  },
+];
+
+let current = 0;
+let score = 0;
+
+function startQuiz() {
+  current = 0; score = 0;
+  document.getElementById('screen-title').style.display = 'none';
+  document.getElementById('screen-question').style.display = 'block';
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+  document.getElementById('q-label').textContent = `Q${current+1} / ${questions.length}`;
+  document.getElementById('q-percent').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = `${pct}%`;
+  document.getElementById('q-num').textContent = `QUESTION ${String(current+1).padStart(2,'0')}`;
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-text').textContent = q.text;
+}
+
+function answer(yes) {
+  if (yes) score++;
+  current++;
+  if (current < questions.length) {
+    document.getElementById('screen-question').style.animation = 'none';
+    void document.getElementById('screen-question').offsetWidth;
+    document.getElementById('screen-question').style.animation = 'fadeIn 0.3s ease';
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('screen-question').style.display = 'none';
+  document.getElementById('screen-result').style.display = 'block';
+  const pct = Math.round((score / questions.length) * 100);
+  const r = results.find(r => score >= r.min && score <= r.max);
+  document.getElementById('result-badge').textContent = r.emoji;
+  document.getElementById('result-rank').textContent = r.rank;
+  document.getElementById('result-level').textContent = r.level;
+  document.getElementById('result-desc').innerHTML = r.desc;
+  setTimeout(() => {
+    document.getElementById('result-fill').style.width = `${pct}%`;
+    document.getElementById('result-percent').textContent = `${pct}%`;
+  }, 300);
+}
+
+function retry() {
+  document.getElementById('screen-result').style.display = 'none';
+  document.getElementById('screen-title').style.display = 'block';
+}
+
+function copyResult() {
+  const rank = document.getElementById('result-rank').textContent;
+  const level = document.getElementById('result-level').textContent;
+  const pct = document.getElementById('result-percent').textContent;
+  const text = `🎙️ Spoon沼度診断\n称号：${rank}\n${level}\n沼度：${pct}\n\n#Spoon沼度診断`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.btn-share');
+    btn.textContent = '✅ コピーしたよ！';
+    setTimeout(() => btn.textContent = '📋 結果をコピー', 2000);
+  });
+}
+</script>
+</body>
+</html>
