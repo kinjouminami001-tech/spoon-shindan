@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ワムネット→Excel変換ツール</title>
+<style>
+  :root{
+    --bg:#F7F5F1;
+    --panel:#FFFFFF;
+    --ink:#2E2A26;
+    --sub:#8A8378;
+    --line:#E4DFD6;
+    --accent:#6E8B6E;
+    --accent-soft:#E7EFE3;
+    --warn:#C9855A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Sans","Yu Gothic",sans-serif;
+    line-height:1.6;
+    padding:24px 16px 80px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  header{margin-bottom:24px;}
+  h1{
+    font-size:22px;
+    margin:0 0 6px;
+    letter-spacing:0.02em;
+  }
+  .lead{color:var(--sub);font-size:14px;margin:0;}
+  .step{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:18px;
+  }
+  .step h2{
+    font-size:15px;
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .step h2 .num{
+    background:var(--accent);
+    color:#fff;
+    width:22px;height:22px;
+    border-radius:50%;
+    display:inline-flex;
+    align-items:center;justify-content:center;
+    font-size:12px;
+    flex-shrink:0;
+  }
+  textarea{
+    width:100%;
+    min-height:220px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px;
+    font-size:13px;
+    font-family:inherit;
+    resize:vertical;
+    background:#FCFBF9;
+    color:var(--ink);
+  }
+  textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent);}
+  .hint{font-size:12px;color:var(--sub);margin-top:6px;}
+  button.primary{
+    margin-top:14px;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:999px;
+    padding:10px 22px;
+    font-size:14px;
+    cursor:pointer;
+  }
+  button.primary:hover{opacity:0.9;}
+  button.secondary{
+    background:#fff;
+    color:var(--accent);
+    border:1px solid var(--accent);
+    border-radius:999px;
+    padding:8px 18px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+    margin-top:6px;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:6px 8px;
+    text-align:left;
+    vertical-align:top;
+  }
+  th{
+    background:var(--accent-soft);
+    width:150px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  td[contenteditable]{
+    background:#FCFBF9;
+    min-width:120px;
+  }
+  td[contenteditable]:focus{outline:2px solid var(--accent-soft);background:#fff;}
+  .actions{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  .copied-msg{font-size:13px;color:var(--accent);opacity:0;transition:opacity 0.2s;}
+  .copied-msg.show{opacity:1;}
+  footer{
+    text-align:center;
+    color:var(--sub);
+    font-size:12px;
+    margin-top:24px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ワムネット → Excel 変換ツール</h1>
+    <p class="lead">事業所詳細ページ（法人等・事業所等・従業者タブ）の内容を貼り付けると、Excelの行にそのまま貼れる形に変換します。</p>
+  </header>
+
+  <div class="step">
+    <h2><span class="num">1</span>詳細ページの中身を貼り付ける</h2>
+    <p class="hint">「法人等」「事業所等」「従業者」の3タブを開いて、それぞれの表の内容をコピーし、まとめてここに貼り付けてね（順番はバラバラでも大丈夫）。</p>
+    <textarea id="input" placeholder="ここに貼り付け"></textarea>
+    <br>
+    <button class="primary" onclick="extract()">抽出する</button>
+  </div>
+
+  <div class="step">
+    <h2><span class="num">2</span>結果を確認・修正する</h2>
+    <p class="hint">自動で拾えなかった項目（利用定員など）や、間違っている箇所はセルを直接クリックして修正できます。</p>
+    <table id="resultTable"></table>
+    <div class="actions">
+      <button class="secondary" onclick="copyRow()">この行をコピー（Excelに貼り付け用）</button>
+      <span class="copied-msg" id="copiedMsg">コピーしたよ！Excelのセルに貼り付けてね</span>
+    </div>
+  </div>
+
+  <footer>都道府県〜市区町村は住所から自動で切り出しています。政令指定都市の「区」表記などズレたら手直ししてね。</footer>
+</div>
+
+<script>
+const COLUMNS = [
+  "都道府県","市区町村","事業所名","住所","ビル名","TEL","指定番号","法人名称",
+  "ＦＡＸ","ＨＰのURL","代表者名","法人設立日","メールアドレス",
+  "サービス管理責任者の常勤換算人数","利用定員","利用者数　雇用有"
+];
+
+const ALL_LABELS = [
+  "事業所の名称(ふりがな)","事業所の名称","事業所の所在地",
+  "事業所の連絡先 電話番号","事業所の連絡先 FAX番号","事業所の連絡先 電子メールアドレス",
+  "事業所の連絡先 ホームページ","指定事業所番号","事業所 管理者氏名","事業所 管理者職名",
+  "事業の開始年月日若しくは開始予定年月日及び指定を受けた年月日","事業の開始(予定)年月日",
+  "法人等の種類","法人等の名称(ふりがな)","法人等の名称","法人番号",
+  "法人等の主たる事務所の所在地","法人等の連絡先 電話番号","法人等の連絡先 FAX番号",
+  "ホームページ(URL)","法人等代表者の氏名","法人等代表者の職名","法人等の設立年月日",
+  "利用者数 雇用有 最低賃金の減額の","利用者数 雇用有","利用者数　雇用有","利用者数 雇用無",
+  "利用定員"
+];
+
+function findLabelSpans(text){
+  const found = [];
+  ALL_LABELS.forEach(label=>{
+    let start = 0;
+    while(true){
+      const idx = text.indexOf(label, start);
+      if(idx === -1) break;
+      found.push({label, index: idx});
+      start = idx + label.length;
+    }
+  });
+  found.sort((a,b)=>a.index-b.index);
+  return found;
+}
+
+function grabAll(text, label, spans){
+  const hit = spans.find(s => s.label === label);
+  if(!hit) return "";
+  const startPos = hit.index + label.length;
+  const nextHit = spans.find(s => s.index > hit.index);
+  const endPos = nextHit ? nextHit.index : text.length;
+  return text.slice(startPos, endPos).trim();
+}
+
+function grab(text, label){
+  const spans = findLabelSpans(text);
+  return grabAll(text, label, spans).split("\n")[0].trim();
+}
+
+function splitAddress(addrBlock){
+  const lines = addrBlock.split("\n").map(l=>l.trim()).filter(Boolean);
+  const addrLines = lines.filter(l => !/^\d{3}-?\d{4}$/.test(l));
+  let a = addrLines.join("");
+  const pref = (a.match(/^(.{2,3}?[都道府県])/) || [,""])[1];
+  let rest = a.slice(pref.length);
+  let city = (rest.match(/^(.{1,10}?郡.{1,10}?[町村]|.{1,10}?[市区])/) || [,""])[1];
+  let after = rest.slice(city.length).trim();
+  return {pref, city, after};
+}
+
+function extract(){
+  const text = document.getElementById("input").value;
+  if(!text.trim()){ alert("まずテキストを貼り付けてね"); return; }
+
+  const spans = findLabelSpans(text);
+  const data = {};
+
+  data["事業所名"] = grabAll(text, "事業所の名称", spans).split("\n")[0].trim();
+  const rawAddr = grabAll(text, "事業所の所在地", spans);
+  const {pref, city, after} = splitAddress(rawAddr);
+  data["都道府県"] = pref;
+  data["市区町村"] = city;
+  data["住所"] = after;
+  data["ビル名"] = "";
+  data["TEL"] = grab(text, "事業所の連絡先 電話番号");
+  data["ＦＡＸ"] = grab(text, "事業所の連絡先 FAX番号");
+  data["メールアドレス"] = grab(text, "事業所の連絡先 電子メールアドレス");
+  data["ＨＰのURL"] = grab(text, "事業所の連絡先 ホームページ");
+  data["指定番号"] = grab(text, "指定事業所番号");
+
+  data["法人名称"] = grab(text, "法人等の名称");
+  data["代表者名"] = grab(text, "事業所 管理者氏名") || grab(text, "法人等代表者の氏名");
+  data["法人設立日"] = grab(text, "事業の開始(予定)年月日") || grab(text, "法人等の設立年月日");
+
+  if(!data["法人名称"] && !data["事業所名"]){
+    const firstLines = text.split("\n").map(l=>l.trim()).filter(Boolean).slice(0,2);
+    if(firstLines[0]) data["法人名称"] = firstLines[0];
+    if(firstLines[1]) data["事業所名"] = firstLines[1];
+  }
+
+  const smIdx = text.indexOf("サービス管理責任者");
+  if(smIdx !== -1){
+    const line = text.slice(smIdx, smIdx+200).split("\n")[0];
+    const nums = line.match(/[\d.]+/g);
+    data["サービス管理責任者の常勤換算人数"] = nums ? nums[nums.length-1] : "";
+  } else {
+    data["サービス管理責任者の常勤換算人数"] = "";
+  }
+
+  const usersLine = grab(text, "利用者数 雇用有") || grab(text,"利用者数　雇用有");
+  data["利用者数　雇用有"] = (usersLine.match(/\d+/) || [""])[0];
+
+  const teiinLine = grab(text, "利用定員");
+  data["利用定員"] = (teiinLine.match(/\d+/) || [teiinLine])[0] || "";
+
+  renderTable(data);
+}
+
+function renderTable(data){
+  const tbl = document.getElementById("resultTable");
+  tbl.innerHTML = "";
+  COLUMNS.forEach(col=>{
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.textContent = col;
+    const td = document.createElement("td");
+    td.contentEditable = "true";
+    td.dataset.col = col;
+    const val = data[col] || "";
+    td.textContent = val;
+    tr.appendChild(th);
+    tr.appendChild(td);
+    tbl.appendChild(tr);
+  });
+}
+
+function copyRow(){
+  const cells = document.querySelectorAll("#resultTable td[contenteditable]");
+  if(cells.length === 0){ alert("先に「抽出する」を押してね"); return; }
+  const row = Array.from(cells).map(td => td.textContent.trim()).join("\t");
+  navigator.clipboard.writeText(row).then(()=>{
+    const msg = document.getElementById("copiedMsg");
+    msg.classList.add("show");
+    setTimeout(()=>msg.classList.remove("show"), 2000);
+  });
+}
+
+renderTable({});
+</script>
+</body>
+</html>
