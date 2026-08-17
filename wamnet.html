@@ -150,6 +150,7 @@
     <table id="resultTable"></table>
     <div class="actions">
       <button class="secondary" onclick="copyRow()">この行をコピー（Excelに貼り付け用）</button>
+      <button class="secondary" onclick="clearAll()">クリア</button>
       <span class="copied-msg" id="copiedMsg">コピーしたよ！Excelのセルに貼り付けてね</span>
     </div>
   </div>
@@ -290,7 +291,13 @@ function copyRow(){
     const msg = document.getElementById("copiedMsg");
     msg.classList.add("show");
     setTimeout(()=>msg.classList.remove("show"), 2000);
+    clearAll();
   });
+}
+
+function clearAll(){
+  document.getElementById("input").value = "";
+  renderTable({});
 }
 
 renderTable({});
