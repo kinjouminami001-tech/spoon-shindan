@@ -178,16 +178,26 @@ const ALL_LABELS = [
 ];
 
 function findLabelSpans(text){
+  const sortedLabels = [...ALL_LABELS].sort((a,b)=>b.length-a.length);
+  const consumed = [];
   const found = [];
-  ALL_LABELS.forEach(label=>{
+
+  function isConsumed(idx){
+    return consumed.some(([s,e]) => idx >= s && idx < e);
+  }
+
+  sortedLabels.forEach(label=>{
     let start = 0;
     while(true){
       const idx = text.indexOf(label, start);
       if(idx === -1) break;
-      found.push({label, index: idx});
       start = idx + label.length;
+      if(isConsumed(idx)) continue;
+      found.push({label, index: idx});
+      consumed.push([idx, idx + label.length]);
     }
   });
+
   found.sort((a,b)=>a.index-b.index);
   return found;
 }
